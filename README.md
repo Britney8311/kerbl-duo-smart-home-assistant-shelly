@@ -3,7 +3,6 @@
 
 This guide documents one working setup that opens a Kerbl Duo Smart chicken door at sunrise and closes it 30 minutes after sunset. Two Shelly 1 Gen3 relays simulate the door controller's external open and close buttons.
 
-[Deutsche Version](README.de.md)
 
 > This is a community guide based on one installation. It is not official Kerbl or Shelly documentation. Check the labels and manual for your exact hardware revision before wiring anything.
 
