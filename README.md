@@ -1,101 +1,46 @@
-[README.md](https://github.com/user-attachments/files/36612067/README.md)
-# Kerbl Duo Smart chicken door with Home Assistant and Shelly
+[README (1).md](https://github.com/user-attachments/files/36620092/README.1.md)
+# Kerbl Duo Smart: Schedule a chicken coop door by sunrise and sunset
 
-This guide documents one working setup that opens a Kerbl Duo Smart chicken door at sunrise and closes it 30 minutes after sunset. Two Shelly 1 Gen3 relays simulate the door controller's external open and close buttons.
+[Deutsche Version](README.de.md)
 
+My coop sits in the shade. Instead of relying on the light level at the coop, I let Home Assistant calculate the local times. The door opens at sunrise and closes 30 minutes after sunset.
 
-> This is a community guide based on one installation. It is not official Kerbl or Shelly documentation. Check the labels and manual for your exact hardware revision before wiring anything.
+## Before you start
 
-## Tested setup
+You already have two working Home Assistant scripts: one to open the door and one to close it. This guide does not cover electrical connections. If your installation needs changes, have a qualified electrician check the interface and installation.
 
-- Kerbl Duo Smart controller with terminals labelled `OPEN`, `GND`, and `CLOSE` (as shown on the board used for this setup)
-- Two Shelly 1 Gen3 relays, one for opening and one for closing
-- Home Assistant with the Shelly integration
-- Two Home Assistant scripts: `Hühnerklappe auf` and `Hühnerklappe ab`
-- Two Home Assistant sun-triggered automations
+## Create two Home Assistant automations
 
-The Kerbl controller is operated through its external button inputs. A brief potential-free contact between `OPEN` and `GND` starts opening; a brief contact between `CLOSE` and `GND` starts closing. These actions were tested on the pictured board revision.
+In **Settings → Automations & scenes**, create one automation for each action:
 
-**Terminal labels vary:** Kerbl documentation and board revisions may show `V` instead of `GND`. Do not assume those labels are interchangeable. Follow the markings and instructions for your own controller.
+1. **Open:** Use the **Sun → Sunrise** trigger with no offset. Run your open script.
+2. **Close:** Use the **Sun → Sunset** trigger with an offset of **+00:30:00**. Run your close script.
 
-## Wiring overview
+Check that Home Assistant has the right location and time zone. If you prefer to open 20 minutes after sunrise, set the opening offset to **+00:20:00** without changing the closing automation.
 
-Each Shelly 1 Gen3 relay provides a potential-free contact between terminals `I` and `O`. The contact has no fixed polarity for this button-input use.
+### Alternative: YAML
 
-| Relay | Shelly relay terminals | Kerbl controller terminals |
-|---|---|---|
-| Open | `I` and `O` | `OPEN` and `GND` |
-| Close | `I` and `O` | `CLOSE` and `GND` |
+Use each block in a separate automation. Replace the example script names with your own entity IDs.
 
-In this installation, each Shelly is powered from 230 V AC at `L` and `N`. The Kerbl button wires connect only to the Shelly relay terminals `I` and `O`. Leave `SW` and `12V` unused in this wiring arrangement. Never connect the Shelly's mains supply to the Kerbl button terminals.
+```yaml
+triggers:
+  - trigger: sun
+    event: sunrise
+actions:
+  - action: script.coop_open
+```
 
-The Kerbl power adapter shown in the installation is rated 12 V DC, 2 A and powers the Kerbl controller. It is separate from the Shelly supply.
+```yaml
+triggers:
+  - trigger: sun
+    event: sunset
+    offset: "+00:30:00"
+actions:
+  - action: script.coop_close
+```
 
-> **Electrical safety:** Wiring at 230 V must be done by a qualified electrician. Isolate the circuit before work and verify it is de-energized. Keep the Shelly in a dry, suitably protected location. Do not copy this wiring to a different Shelly model or Kerbl board revision without checking both manuals.
+## Watch the first run
 
-## Add the Shellys to Home Assistant
+Watch the first automatic opening and closing to make sure the door moves in the intended direction and completes its travel. A successful script run confirms the command ran, not the physical position of the door. If the door still uses its own clock or light sensor, check that the two schedules do not conflict.
 
-1. Open **Settings → Devices & services**.
-2. Add the Shelly integration, or configure the devices if Home Assistant discovered them.
-3. Name the relays clearly, for example `Kerbl Open` and `Kerbl Close`.
-4. Identify each switch entity from its wiring to `OPEN` or `CLOSE`. Do not identify it by wire colour.
-
-## Create the button-pulse scripts
-
-Each script turns its relay on briefly and then turns it off, simulating a momentary button press. Use explicit **Turn on** and **Turn off** actions; do not use **Toggle**.
-
-### Open script: `Hühnerklappe auf`
-
-1. Turn on the switch entity for the relay connected to `OPEN`–`GND`.
-2. Turn off the same switch entity.
-
-### Close script: `Hühnerklappe ab`
-
-Use the same sequence with the relay connected to `CLOSE`–`GND`.
-
-## Create the automations
-
-Create two automations in **Settings → Automations & scenes → Automations**.
-
-### Open at sunrise
-
-- Trigger: **Sunrise**, with no offset
-- Action: **Turn on script** → `Hühnerklappe auf`
-
-### Close 30 minutes after sunset
-
-- Trigger: **Sunset**
-- Offset: **After** `00:30:00`
-- Action: **Turn on script** → `Hühnerklappe ab`
-
-Home Assistant calculates sun events from the configured home location. Check the location under **Settings → System → General**.
-
-## Test the setup
-
-1. Run each script individually and watch the door.
-2. Confirm that `Hühnerklappe auf` opens the door and `Hühnerklappe ab` closes it.
-3. Run each automation manually to check its action.
-4. Confirm the closing trigger is set to **After sunset** with an offset of exactly 30 minutes.
-5. Confirm both automations are enabled.
-
-## Limitations
-
-- This controls the door through its external button inputs. It is not a native Kerbl Home Assistant integration.
-- Home Assistant sees the Shelly relay state, not whether the door physically reached its fully open or closed position.
-- This wiring applies only to the photographed controller board labelled `OPEN`–`GND`–`CLOSE`.
-- If you also enable the Kerbl controller's own time or light-sensor automation, test how it interacts with the Home Assistant button pulses.
-
-## Sources
-
-- [Shelly 1 Gen3: manufacturer specifications and guide](https://www.shelly.com/de/products/shelly-1-gen3)
-- [Kerbl Duo Smart: product information and manuals](https://www.kerbl.com/de/produkt/automatische-huehnertuer-duo-smart-1059643)
-- [Home Assistant: Scripts](https://www.home-assistant.io/integrations/script/)
-- [Home Assistant: Sun integration](https://www.home-assistant.io/integrations/sun/)
-
-## Repository details
-
-Suggested repository name: `kerbl-duo-smart-home-assistant-shelly`
-
-Suggested description: `A tested Home Assistant setup for controlling a Kerbl Duo Smart chicken door with two Shelly 1 Gen3 relays.`
-
-Suggested topics: `home-assistant`, `shelly`, `kerbl`, `chicken-coop`, `automation`, `smart-home`
+[Home Assistant: Sun](https://www.home-assistant.io/integrations/sun/) · [Automation triggers](https://www.home-assistant.io/docs/automation/trigger/#sun-trigger)
