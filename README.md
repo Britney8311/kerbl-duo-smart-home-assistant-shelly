@@ -47,8 +47,7 @@ Each script turns its relay on briefly and then turns it off, simulating a momen
 ### Open script: `Hühnerklappe auf`
 
 1. Turn on the switch entity for the relay connected to `OPEN`–`GND`.
-2. Wait 1 second.
-3. Turn off the same switch entity.
+2. Turn off the same switch entity.
 
 ### Close script: `Hühnerklappe ab`
 
